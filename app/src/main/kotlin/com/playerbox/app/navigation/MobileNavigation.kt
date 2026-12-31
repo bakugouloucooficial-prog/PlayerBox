@@ -11,12 +11,14 @@ import com.playerbox.presentation.CatalogUiState
 import com.playerbox.presentation.CatalogViewModel
 import com.playerbox.ui.mobile.MobileDetailsScreen
 import com.playerbox.ui.mobile.MobileHomeScreen
+import com.playerbox.ui.mobile.MobilePlayerScreen
 
 @Composable
 fun MobileNavigation() {
     val viewModel: CatalogViewModel = viewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val backStack = rememberNavBackStack(HomeRoute)
+    val catalog = (state as? CatalogUiState.Content)
 
     NavDisplay(
         backStack = backStack,
@@ -33,10 +35,32 @@ fun MobileNavigation() {
                 )
             }
             entry<DetailsRoute> { route ->
+                val item = catalog?.find(route.itemId)
                 MobileDetailsScreen(
-                    item = (state as? CatalogUiState.Content)?.find(route.itemId),
+                    item = item,
                     onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
+                    onPlay = { selected ->
+                        if (!selected.streamUrl.isNullOrBlank() && backStack.lastOrNull() == route) {
+                            backStack.add(PlayerRoute(selected.id))
+                        }
+                    },
                 )
+            }
+            entry<PlayerRoute> { route ->
+                val item = catalog?.find(route.itemId)
+                if (item?.streamUrl.isNullOrBlank()) {
+                    MobileDetailsScreen(
+                        item = item,
+                        onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
+                        onPlay = { },
+                    )
+                } else {
+                    MobilePlayerScreen(
+                        title = item!!.title,
+                        streamUrl = item.streamUrl!!,
+                        onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
+                    )
+                }
             }
         },
     )
