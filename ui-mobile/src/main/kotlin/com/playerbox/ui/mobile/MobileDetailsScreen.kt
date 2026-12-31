@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -25,7 +27,11 @@ import com.playerbox.core.design.PbColors
 import com.playerbox.core.model.MediaItem
 
 @Composable
-fun MobileDetailsScreen(item: MediaItem?, onBack: () -> Unit) {
+fun MobileDetailsScreen(
+    item: MediaItem?,
+    onBack: () -> Unit,
+    onPlay: (MediaItem) -> Unit,
+) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
         Column(
             modifier = Modifier
@@ -53,11 +59,40 @@ fun MobileDetailsScreen(item: MediaItem?, onBack: () -> Unit) {
                 ) {
                     Text(item.emoji, fontSize = 80.sp)
                 }
+
                 Text(item.title, style = MaterialTheme.typography.headlineLarge, color = PbColors.OnDark)
                 Text(item.subtitle, color = PbColors.PurpleLight)
+
+                Text("SINOPSE", color = PbColors.PurpleLight, style = MaterialTheme.typography.labelLarge)
                 Text(item.description, style = MaterialTheme.typography.bodyLarge, color = PbColors.OnDark)
+
+                if (!item.streamUrl.isNullOrBlank()) {
+                    Button(
+                        onClick = { onPlay(item) },
+                        modifier = Modifier.fillMaxWidth().height(54.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PbColors.PurpleLight,
+                            contentColor = PbColors.OnDark,
+                        ),
+                    ) {
+                        Text("▶  ASSISTIR AGORA", style = MaterialTheme.typography.titleMedium)
+                    }
+                    Text(
+                        "Vídeo de demonstração • reprodução pela internet",
+                        color = PbColors.OnDarkMuted,
+                        fontSize = 12.sp,
+                    )
+                } else {
+                    Text(
+                        "Vídeo ainda não disponível para este título.",
+                        color = PbColors.OnDarkMuted,
+                        fontSize = 12.sp,
+                    )
+                }
+
                 Text(
-                    "Conteúdo demonstrativo. Esta versão não reproduz vídeo.",
+                    "Filmes e séries semelhantes poderão aparecer aqui quando o catálogo estiver conectado.",
                     color = PbColors.OnDarkMuted,
                     fontSize = 12.sp,
                 )
