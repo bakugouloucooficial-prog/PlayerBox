@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
@@ -12,13 +11,6 @@ import com.playerbox.presentation.CatalogUiState
 import com.playerbox.presentation.CatalogViewModel
 import com.playerbox.ui.mobile.MobileDetailsScreen
 import com.playerbox.ui.mobile.MobileHomeScreen
-import kotlinx.serialization.Serializable
-
-@Serializable
-data object HomeRoute : NavKey
-
-@Serializable
-data class DetailsRoute(val itemId: String) : NavKey
 
 @Composable
 fun MobileNavigation() {

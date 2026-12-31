@@ -8,9 +8,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.playerbox.app.navigation.MobileNavigation
+import com.playerbox.app.navigation.TvNavigation
 import com.playerbox.ui.mobile.PlayerBoxMobileTheme
 import com.playerbox.ui.tv.PlayerBoxTvTheme
-import com.playerbox.ui.tv.TvBrandScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             if (isTv) {
-                PlayerBoxTvTheme { TvBrandScreen() }
+                PlayerBoxTvTheme { TvNavigation() }
             } else {
                 PlayerBoxMobileTheme { MobileNavigation() }
             }
