@@ -1,7 +1,6 @@
 package com.playerbox.ui.mobile
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +22,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -32,7 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,26 +42,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-private data class DemoTitle(
-    val name: String,
-    val genre: String,
-    val emoji: String,
-    val description: String,
-)
-
-private val demoTitles = listOf(
-    DemoTitle("Além do Horizonte", "Aventura • 2026", "🌌", "Uma jornada começa quando ninguém está olhando."),
-    DemoTitle("Código Fantasma", "Suspense • 2025", "👾", "Um mistério digital que vai mudar tudo."),
-    DemoTitle("Planeta Selvagem", "Documentário • 2024", "🌿", "Explore lugares extraordinários da natureza."),
-    DemoTitle("Última Estação", "Drama • 2026", "🚉", "Toda despedida esconde uma nova história."),
-)
+import com.playerbox.core.model.MediaItem
+import com.playerbox.presentation.CatalogUiState
 
 @Composable
-fun MobileHomeScreen() {
-    var selectedTab by remember { mutableIntStateOf(0) }
+fun MobileHomeScreen(
+    state: CatalogUiState,
+    onOpenItem: (String) -> Unit,
+    onRetry: () -> Unit,
+) {
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = listOf("Início", "Filmes", "Séries", "TV ao vivo")
-    val selectedLabel = tabs[selectedTab]
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -124,49 +115,51 @@ fun MobileHomeScreen() {
                 }
             }
 
-            if (selectedTab == 0) {
-                item {
-                    HeroCard(onClick = { selectedTab = 1 })
+            when (state) {
+                CatalogUiState.Loading -> item {
+                    Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
                 }
-                item {
-                    SectionTitle("Em destaque", "DEMO")
-                    TitleRow(demoTitles)
+
+                CatalogUiState.Error -> item {
+                    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Não foi possível carregar o catálogo.", color = Color.White)
+                        Button(onClick = onRetry) { Text("Tentar novamente") }
+                    }
                 }
-                item {
-                    SectionTitle("Continue explorando", null)
-                    TitleRow(demoTitles.reversed())
-                }
-            } else {
-                item {
-                    SectionTitle(
-                        when (selectedTab) {
-                            1 -> "Filmes populares"
-                            2 -> "Séries para descobrir"
-                            else -> "Canais disponíveis em breve"
-                        },
-                        "DEMO",
-                    )
-                    if (selectedTab == 3) {
-                        Card(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF191725)),
-                            shape = RoundedCornerShape(20.dp),
-                        ) {
-                            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("📡", fontSize = 34.sp)
-                                Text("A área de TV ao vivo está chegando", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                Text("Em uma próxima versão, você poderá adicionar canais autorizados e assistir diretamente pelo app.", color = Color(0xFFB8B3C8), fontSize = 13.sp)
-                            }
+
+                is CatalogUiState.Content -> when (selectedTab) {
+                    0 -> {
+                        item { HeroCard(onClick = { selectedTab = 1 }) }
+                        item {
+                            Section("Em destaque") { TitleRow(state.movies, onOpenItem) }
                         }
-                    } else {
-                        TitleRow(demoTitles)
+                        item {
+                            Section("Continue explorando") { TitleRow(state.series, onOpenItem) }
+                        }
+                    }
+
+                    1 -> item {
+                        Section("Filmes") { TitleRow(state.movies, onOpenItem) }
+                    }
+
+                    2 -> item {
+                        Section("Séries para descobrir") { TitleRow(state.series, onOpenItem) }
+                    }
+
+                    else -> {
+                        item { SectionTitle("Canais de demonstração", "DEMO") }
+                        items(state.channels, key = { it.id }) { channel ->
+                            ChannelCard(channel, onClick = { onOpenItem(channel.id) })
+                        }
                     }
                 }
             }
 
             item {
                 Text(
-                    "Conteúdo demonstrativo • Player Box V0.2",
+                    "Conteúdo demonstrativo • Player Box V0.1",
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                     color = Color(0xFF777285),
                     fontSize = 11.sp,
@@ -221,14 +214,23 @@ private fun SectionTitle(title: String, tag: String?) {
 }
 
 @Composable
-private fun TitleRow(titles: List<DemoTitle>) {
+private fun Section(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        SectionTitle(title, "DEMO")
+        content()
+    }
+}
+
+@Composable
+private fun TitleRow(titles: List<MediaItem>, onOpenItem: (String) -> Unit) {
     LazyRow(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(titles) { title ->
+        items(titles, key = { it.id }) { title ->
             Card(
-                modifier = Modifier.width(145.dp).clickable { },
+                onClick = { onOpenItem(title.id) },
+                modifier = Modifier.width(145.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF1B1927)),
             ) {
@@ -243,10 +245,32 @@ private fun TitleRow(titles: List<DemoTitle>) {
                         Text(title.emoji, fontSize = 42.sp)
                     }
                     Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(title.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(title.genre, color = Color(0xFFAAA4B9), fontSize = 10.sp)
+                        Text(title.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(title.subtitle, color = Color(0xFFAAA4B9), fontSize = 10.sp)
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChannelCard(channel: MediaItem, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF191725)),
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(channel.emoji, fontSize = 34.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(channel.title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(channel.subtitle, color = Color(0xFFB8B3C8), fontSize = 12.sp)
             }
         }
     }

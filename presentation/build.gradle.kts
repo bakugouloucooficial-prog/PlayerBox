@@ -20,6 +20,6 @@ android {
 
 dependencies {
     api(project(":core:model"))
-    implementation(project(":core:data"))
+    api(project(":core:data"))
     api(libs.lifecycle.viewmodel.compose)
 }
