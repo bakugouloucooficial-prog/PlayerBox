@@ -7,8 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import com.playerbox.app.navigation.MobileNavigation
-import com.playerbox.app.navigation.TvNavigation
+import com.playerbox.app.navigation.AuthGate
 import com.playerbox.ui.mobile.PlayerBoxMobileTheme
 import com.playerbox.ui.tv.PlayerBoxTvTheme
 
@@ -25,9 +24,9 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             if (isTv) {
-                PlayerBoxTvTheme { TvNavigation() }
+                PlayerBoxTvTheme { AuthGate(isTv = true) }
             } else {
-                PlayerBoxMobileTheme { MobileNavigation() }
+                PlayerBoxMobileTheme { AuthGate(isTv = false) }
             }
         }
     }

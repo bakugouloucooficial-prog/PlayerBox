@@ -13,7 +13,7 @@ import com.playerbox.ui.mobile.MobileDetailsScreen
 import com.playerbox.ui.mobile.MobileHomeScreen
 
 @Composable
-fun MobileNavigation() {
+fun MobileNavigation(onSignOut: () -> Unit) {
     val viewModel: CatalogViewModel = viewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val backStack = rememberNavBackStack(HomeRoute)
@@ -30,6 +30,7 @@ fun MobileNavigation() {
                         if (backStack.lastOrNull() == HomeRoute) backStack.add(DetailsRoute(id))
                     },
                     onRetry = viewModel::load,
+                    onSignOut = onSignOut,
                 )
             }
             entry<DetailsRoute> { route ->

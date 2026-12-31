@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "206553362508",
+    "project_id": "player-box-43925",
+    "storage_bucket": "player-box-43925.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:206553362508:android:0e9c00886c8d04ac8804e9",
+        "android_client_info": {
+          "package_name": "com.playerbox.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA3NK_Jt_516XFebQLau41qM5xtYFk66Gg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

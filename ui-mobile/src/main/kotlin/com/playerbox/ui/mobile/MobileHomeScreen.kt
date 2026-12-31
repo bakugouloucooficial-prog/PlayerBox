@@ -27,6 +27,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,6 +52,7 @@ fun MobileHomeScreen(
     state: CatalogUiState,
     onOpenItem: (String) -> Unit,
     onRetry: () -> Unit,
+    onSignOut: () -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = listOf("Início", "Filmes", "Séries", "TV ao vivo")
@@ -85,7 +87,7 @@ fun MobileHomeScreen(
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
             if (selectedTab != 0 || state !is CatalogUiState.Content) {
-                item { Header(tabs[selectedTab]) }
+                item { Header(tabs[selectedTab], onSignOut) }
             }
 
             when (state) {
@@ -107,9 +109,9 @@ fun MobileHomeScreen(
                         item {
                             val featured = state.movies.firstOrNull() ?: state.series.firstOrNull()
                             if (featured != null) {
-                                Hero(featured, onClick = { onOpenItem(featured.id) })
+                                Hero(featured, onClick = { onOpenItem(featured.id) }, onSignOut = onSignOut)
                             } else {
-                                Header(tabs[0])
+                                Header(tabs[0], onSignOut)
                             }
                         }
                         item { Section("Destaques de hoje") { TitleRow(state.movies, onOpenItem) } }
@@ -141,18 +143,25 @@ fun MobileHomeScreen(
 }
 
 @Composable
-private fun Header(title: String) {
+private fun Header(title: String, onSignOut: () -> Unit) {
     Column(
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        PlayerBoxLogo(markSize = 36.dp, textStyle = MaterialTheme.typography.titleLarge)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PlayerBoxLogo(markSize = 36.dp, textStyle = MaterialTheme.typography.titleLarge)
+            SignOutButton(onSignOut)
+        }
         Text(title, style = MaterialTheme.typography.headlineLarge, color = Color.White)
     }
 }
 
 @Composable
-private fun Hero(item: MediaItem, onClick: () -> Unit) {
+private fun Hero(item: MediaItem, onClick: () -> Unit, onSignOut: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(460.dp)) {
         PosterArt(item.id, Modifier.matchParentSize())
         Box(
@@ -160,11 +169,14 @@ private fun Hero(item: MediaItem, onClick: () -> Unit) {
                 Brush.verticalGradient(0.35f to Color.Transparent, 1f to PbColors.Background),
             ),
         )
-        PlayerBoxLogo(
-            markSize = 36.dp,
-            textStyle = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.statusBarsPadding().padding(start = 20.dp, top = 12.dp),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PlayerBoxLogo(markSize = 36.dp, textStyle = MaterialTheme.typography.titleLarge)
+            SignOutButton(onSignOut)
+        }
         Column(
             modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -176,6 +188,13 @@ private fun Hero(item: MediaItem, onClick: () -> Unit) {
                 Text("Mais informações", fontWeight = FontWeight.Bold)
             }
         }
+    }
+}
+
+@Composable
+private fun SignOutButton(onSignOut: () -> Unit) {
+    TextButton(onClick = onSignOut) {
+        Text("Sair", color = Color.White, fontWeight = FontWeight.Bold)
     }
 }
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +51,7 @@ fun TvHomeScreen(
     state: CatalogUiState,
     onOpenItem: (String) -> Unit,
     onRetry: () -> Unit,
+    onSignOut: () -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var lastFocused by rememberSaveable { mutableStateOf("menu:0") }
@@ -83,6 +85,8 @@ fun TvHomeScreen(
                     modifier = Modifier.restorableFocus("menu:$index", focus),
                 )
             }
+            Spacer(Modifier.weight(1f))
+            TvButton("Sair", onSignOut)
         }
 
         LazyColumn(

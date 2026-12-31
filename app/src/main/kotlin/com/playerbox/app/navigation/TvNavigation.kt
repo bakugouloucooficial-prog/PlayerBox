@@ -13,7 +13,7 @@ import com.playerbox.ui.tv.TvDetailsScreen
 import com.playerbox.ui.tv.TvHomeScreen
 
 @Composable
-fun TvNavigation() {
+fun TvNavigation(onSignOut: () -> Unit) {
     val viewModel: CatalogViewModel = viewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val backStack = rememberNavBackStack(HomeRoute)
@@ -30,6 +30,7 @@ fun TvNavigation() {
                         if (backStack.lastOrNull() == HomeRoute) backStack.add(DetailsRoute(id))
                     },
                     onRetry = viewModel::load,
+                    onSignOut = onSignOut,
                 )
             }
             entry<DetailsRoute> { route ->
