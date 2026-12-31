@@ -132,7 +132,7 @@ fun MobileHomeScreen(
 
             item {
                 Text(
-                    "Conteúdo demonstrativo • Player Box V0.1",
+                    "Player Box V0.2",
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                     color = Color(0xFF777285),
                     fontSize = 11.sp,
@@ -181,7 +181,7 @@ private fun Hero(item: MediaItem, onClick: () -> Unit, account: @Composable () -
             modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("EM DESTAQUE • DEMO", color = PbColors.PurpleLight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text("EM DESTAQUE", color = PbColors.PurpleLight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text(item.title.uppercase(), color = Color.White, fontSize = 38.sp, lineHeight = 40.sp, fontWeight = FontWeight.Black, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Text(item.description, color = Color(0xFFD5D0E2), fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Button(onClick = onClick, shape = RoundedCornerShape(10.dp)) {
@@ -206,7 +206,7 @@ private fun SectionTitle(title: String, tag: String?) {
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        SectionTitle(title, "DEMO")
+        SectionTitle(title, null)
         content()
     }
 }

@@ -7,6 +7,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import com.playerbox.app.catalog.FirestoreCatalogRepository
+import com.playerbox.app.player.PlayerScreen
 import com.playerbox.presentation.CatalogUiState
 import com.playerbox.presentation.CatalogViewModel
 import com.playerbox.ui.tv.TvDetailsScreen
@@ -14,7 +16,7 @@ import com.playerbox.ui.tv.TvHomeScreen
 
 @Composable
 fun TvNavigation(onSignOut: () -> Unit) {
-    val viewModel: CatalogViewModel = viewModel()
+    val viewModel: CatalogViewModel = viewModel { CatalogViewModel(FirestoreCatalogRepository()) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val backStack = rememberNavBackStack(HomeRoute)
 
@@ -33,8 +35,10 @@ fun TvNavigation(onSignOut: () -> Unit) {
                     onSignOut = onSignOut,
                 )
             }
+            entry<PlayerRoute> { route -> PlayerScreen(route.url) }
             entry<DetailsRoute> { route ->
                 TvDetailsScreen(
+                    onPlay = { url -> if (backStack.lastOrNull() == route) backStack.add(PlayerRoute(url)) },
                     item = (state as? CatalogUiState.Content)?.find(route.itemId),
                     onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
                 )

@@ -23,8 +23,8 @@ import com.playerbox.core.design.PosterArt
 import com.playerbox.core.model.MediaItem
 
 @Composable
-fun TvDetailsScreen(item: MediaItem?, onBack: () -> Unit) {
-    val focus = remember { FocusMemory("voltar") {} }
+fun TvDetailsScreen(item: MediaItem?, onPlay: (String) -> Unit, onBack: () -> Unit) {
+    val focus = remember { FocusMemory(if (item?.videoUrl.isNullOrEmpty()) "voltar" else "assistir") {} }
 
     Row(
         modifier = Modifier
@@ -50,11 +50,16 @@ fun TvDetailsScreen(item: MediaItem?, onBack: () -> Unit) {
                 Text(item.title, style = MaterialTheme.typography.headlineLarge, color = PbColors.OnDark)
                 Text(item.subtitle, color = PbColors.PurpleLight)
                 Text(item.description, style = MaterialTheme.typography.bodyLarge, color = PbColors.OnDark)
-                Text(
-                    "Conteúdo demonstrativo. Esta versão não reproduz vídeo.",
-                    color = PbColors.OnDarkMuted,
-                    fontSize = 12.sp,
-                )
+                if (item.videoUrl.isNotEmpty()) {
+                    TvButton(
+                        label = "▶  Assistir",
+                        onClick = { onPlay(item.videoUrl) },
+                        selected = true,
+                        modifier = Modifier.restorableFocus("assistir", focus),
+                    )
+                } else {
+                    Text("Este título ainda não tem vídeo.", color = PbColors.OnDarkMuted, fontSize = 12.sp)
+                }
             }
             TvButton("Voltar", onBack, modifier = Modifier.restorableFocus("voltar", focus))
         }

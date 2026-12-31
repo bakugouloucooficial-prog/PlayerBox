@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -23,7 +24,7 @@ import com.playerbox.core.design.PosterArt
 import com.playerbox.core.model.MediaItem
 
 @Composable
-fun MobileDetailsScreen(item: MediaItem?, onBack: () -> Unit) {
+fun MobileDetailsScreen(item: MediaItem?, onPlay: (String) -> Unit, onBack: () -> Unit) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
         Column(
             modifier = Modifier
@@ -46,11 +47,13 @@ fun MobileDetailsScreen(item: MediaItem?, onBack: () -> Unit) {
                 Text(item.title, style = MaterialTheme.typography.headlineLarge, color = PbColors.OnDark)
                 Text(item.subtitle, color = PbColors.PurpleLight)
                 Text(item.description, style = MaterialTheme.typography.bodyLarge, color = PbColors.OnDark)
-                Text(
-                    "Conteúdo demonstrativo. Esta versão não reproduz vídeo.",
-                    color = PbColors.OnDarkMuted,
-                    fontSize = 12.sp,
-                )
+                if (item.videoUrl.isNotEmpty()) {
+                    Button(onClick = { onPlay(item.videoUrl) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("▶  Assistir")
+                    }
+                } else {
+                    Text("Este título ainda não tem vídeo.", color = PbColors.OnDarkMuted, fontSize = 12.sp)
+                }
             }
         }
     }

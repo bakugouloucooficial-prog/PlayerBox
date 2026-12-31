@@ -21,6 +21,11 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.playerbox.app.profile.ProfilePhotoStore
+import com.playerbox.app.admin.isAdmin
+import com.playerbox.app.catalog.FirestoreCatalogRepository
+import com.playerbox.presentation.AdminViewModel
+import com.playerbox.ui.mobile.MobileAdminScreen
+import com.playerbox.app.player.PlayerScreen
 import com.playerbox.presentation.CatalogUiState
 import com.playerbox.presentation.CatalogViewModel
 import com.playerbox.ui.mobile.MobileDetailsScreen
@@ -31,7 +36,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun MobileNavigation(email: String, onSignOut: () -> Unit) {
-    val viewModel: CatalogViewModel = viewModel()
+    val viewModel: CatalogViewModel = viewModel { CatalogViewModel(FirestoreCatalogRepository()) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val backStack = rememberNavBackStack(HomeRoute)
 
@@ -93,11 +98,35 @@ fun MobileNavigation(email: String, onSignOut: () -> Unit) {
                         }
                     },
                     onSignOut = onSignOut,
+                    onOpenAdmin = if (isAdmin(email)) {
+                        { if (backStack.lastOrNull() == ProfileRoute) backStack.add(AdminRoute) }
+                    } else {
+                        null
+                    },
                     onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
                 )
             }
+            entry<AdminRoute> {
+                if (isAdmin(email)) {
+                    val admin: AdminViewModel = viewModel { AdminViewModel(FirestoreCatalogRepository()) }
+                    val adminState by admin.state.collectAsStateWithLifecycle()
+                    LaunchedEffect(Unit) { admin.load() }
+                    // Depois de uma alteração, o catálogo é carregado de novo.
+                    LaunchedEffect(adminState.changes) {
+                        if (adminState.changes > 0) viewModel.load()
+                    }
+                    MobileAdminScreen(
+                        state = adminState,
+                        onSave = admin::save,
+                        onDelete = admin::delete,
+                        onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
+                    )
+                }
+            }
+            entry<PlayerRoute> { route -> PlayerScreen(route.url) }
             entry<DetailsRoute> { route ->
                 MobileDetailsScreen(
+                    onPlay = { url -> if (backStack.lastOrNull() == route) backStack.add(PlayerRoute(url)) },
                     item = (state as? CatalogUiState.Content)?.find(route.itemId),
                     onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
                 )

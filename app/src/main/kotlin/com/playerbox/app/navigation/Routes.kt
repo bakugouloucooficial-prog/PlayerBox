@@ -12,3 +12,9 @@ data class DetailsRoute(val itemId: String) : NavKey
 
 @Serializable
 data object ProfileRoute : NavKey
+
+@Serializable
+data object AdminRoute : NavKey
+
+@Serializable
+data class PlayerRoute(val url: String) : NavKey

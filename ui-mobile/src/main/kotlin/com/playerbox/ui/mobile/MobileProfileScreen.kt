@@ -67,6 +67,7 @@ fun MobileProfileScreen(
     onPickPhoto: () -> Unit,
     onRemovePhoto: () -> Unit,
     onSignOut: () -> Unit,
+    onOpenAdmin: (() -> Unit)?,
     onBack: () -> Unit,
 ) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
@@ -95,6 +96,11 @@ fun MobileProfileScreen(
                 }
             }
             Text("A foto fica salva só neste aparelho.", color = PbColors.OnDarkMuted, fontSize = 12.sp)
+            if (onOpenAdmin != null) {
+                Button(onClick = onOpenAdmin, modifier = Modifier.fillMaxWidth()) {
+                    Text("Painel de admin")
+                }
+            }
             TextButton(onClick = onSignOut) {
                 Text("Sair da conta", color = PbColors.PurpleLight)
             }

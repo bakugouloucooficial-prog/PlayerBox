@@ -10,4 +10,6 @@ data class MediaItem(
     val subtitle: String,
     val description: String,
     val emoji: String,
+    /** Link direto (https) do vídeo; vazio quando não há vídeo. */
+    val videoUrl: String = "",
 )

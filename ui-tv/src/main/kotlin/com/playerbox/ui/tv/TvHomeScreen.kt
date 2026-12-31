@@ -147,7 +147,7 @@ fun TvHomeScreen(
 
             item {
                 Text(
-                    "Conteúdo demonstrativo • Player Box V0.1",
+                    "Player Box V0.2",
                     modifier = Modifier.padding(start = 48.dp),
                     color = PbColors.OnDarkMuted,
                     fontSize = 11.sp,
@@ -206,7 +206,7 @@ private fun TvHero(item: MediaItem, onClick: () -> Unit, buttonModifier: Modifie
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 48.dp).width(420.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("EM DESTAQUE • DEMO", color = PbColors.PurpleLight, fontSize = 12.sp)
+            Text("EM DESTAQUE", color = PbColors.PurpleLight, fontSize = 12.sp)
             Text(item.title.uppercase(), color = PbColors.OnDark, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(item.description, color = PbColors.OnDark, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             TvButton("Mais informações", onClick, modifier = buttonModifier, selected = true)
