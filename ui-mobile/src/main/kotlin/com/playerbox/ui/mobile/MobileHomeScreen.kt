@@ -1,7 +1,6 @@
 package com.playerbox.ui.mobile
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,11 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -27,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,6 +40,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.playerbox.core.design.PbColors
+import com.playerbox.core.design.PlayerBoxLogo
+import com.playerbox.core.design.PosterArt
 import com.playerbox.core.model.MediaItem
 import com.playerbox.presentation.CatalogUiState
 
@@ -75,44 +76,16 @@ fun MobileHomeScreen(
             }
         },
     ) { innerPadding ->
+        // No Início, a arte do destaque vai até atrás da barra de status.
+        val topPadding = if (selectedTab == 0) 0.dp else innerPadding.calculateTopPadding()
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(top = topPadding, bottom = innerPadding.calculateBottomPadding()),
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 20.dp, end = 20.dp, top = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column {
-                        Text("PLAYER", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                        Text("BOX", color = MaterialTheme.colorScheme.primary, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                    }
-                    Surface(shape = RoundedCornerShape(50), color = Color(0xFF211B35)) {
-                        Text("PB", modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-
-            item {
-                Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                    Text(
-                        when (selectedTab) {
-                            0 -> "Bem-vindo ao Player Box"
-                            1 -> "Explore filmes"
-                            2 -> "Suas séries"
-                            else -> "TV ao vivo"
-                        },
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = Color.White,
-                    )
-                    Text("Seu próximo play começa aqui.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-                }
+            if (selectedTab != 0 || state !is CatalogUiState.Content) {
+                item { Header(tabs[selectedTab]) }
             }
 
             when (state) {
@@ -131,22 +104,20 @@ fun MobileHomeScreen(
 
                 is CatalogUiState.Content -> when (selectedTab) {
                     0 -> {
-                        item { HeroCard(onClick = { selectedTab = 1 }) }
                         item {
-                            Section("Em destaque") { TitleRow(state.movies, onOpenItem) }
+                            val featured = state.movies.firstOrNull() ?: state.series.firstOrNull()
+                            if (featured != null) {
+                                Hero(featured, onClick = { onOpenItem(featured.id) })
+                            } else {
+                                Header(tabs[0])
+                            }
                         }
-                        item {
-                            Section("Continue explorando") { TitleRow(state.series, onOpenItem) }
-                        }
+                        item { Section("Destaques de hoje") { TitleRow(state.movies, onOpenItem) } }
+                        item { Section("Séries para descobrir") { TitleRow(state.series, onOpenItem) } }
                     }
 
-                    1 -> item {
-                        Section("Filmes") { TitleRow(state.movies, onOpenItem) }
-                    }
-
-                    2 -> item {
-                        Section("Séries para descobrir") { TitleRow(state.series, onOpenItem) }
-                    }
+                    1 -> titleGrid(state.movies, onOpenItem)
+                    2 -> titleGrid(state.series, onOpenItem)
 
                     else -> {
                         item { SectionTitle("Canais de demonstração", "DEMO") }
@@ -170,34 +141,41 @@ fun MobileHomeScreen(
 }
 
 @Composable
-private fun HeroCard(onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .height(220.dp)
-            .background(
-                Brush.linearGradient(listOf(Color(0xFF43217B), Color(0xFF171426), Color(0xFF11101B))),
-                RoundedCornerShape(24.dp),
-            )
-            .padding(22.dp),
+private fun Header(title: String) {
+    Column(
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        PlayerBoxLogo(markSize = 36.dp, textStyle = MaterialTheme.typography.titleLarge)
+        Text(title, style = MaterialTheme.typography.headlineLarge, color = Color.White)
+    }
+}
+
+@Composable
+private fun Hero(item: MediaItem, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().height(460.dp)) {
+        PosterArt(item.id, Modifier.matchParentSize())
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(0.35f to Color.Transparent, 1f to PbColors.Background),
+            ),
+        )
+        PlayerBoxLogo(
+            markSize = 36.dp,
+            textStyle = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.statusBarsPadding().padding(start = 20.dp, top = 12.dp),
+        )
         Column(
-            modifier = Modifier.align(Alignment.CenterStart).fillMaxWidth(0.78f),
+            modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("DESTAQUE DA SEMANA", color = Color(0xFFD5B8FF), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-            Text("Uma nova experiência de entretenimento.", color = Color.White, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
-            Text("Descubra títulos e explore seu catálogo.", color = Color(0xFFD0C9DD), fontSize = 12.sp)
-            Button(
-                onClick = onClick,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9A63F5), contentColor = Color.White),
-                shape = RoundedCornerShape(12.dp),
-            ) {
-                Text("Explorar agora", fontWeight = FontWeight.Bold)
+            Text("EM DESTAQUE • DEMO", color = PbColors.PurpleLight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(item.title.uppercase(), color = Color.White, fontSize = 38.sp, lineHeight = 40.sp, fontWeight = FontWeight.Black, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(item.description, color = Color(0xFFD5D0E2), fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Button(onClick = onClick, shape = RoundedCornerShape(10.dp)) {
+                Text("Mais informações", fontWeight = FontWeight.Bold)
             }
         }
-        Text("▶", modifier = Modifier.align(Alignment.CenterEnd), color = Color.White.copy(alpha = 0.16f), fontSize = 54.sp)
     }
 }
 
@@ -228,28 +206,41 @@ private fun TitleRow(titles: List<MediaItem>, onOpenItem: (String) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(titles, key = { it.id }) { title ->
-            Card(
-                onClick = { onOpenItem(title.id) },
-                modifier = Modifier.width(145.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1B1927)),
-            ) {
-                Column {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().height(112.dp).background(
-                            Brush.linearGradient(listOf(Color(0xFF56358C), Color(0xFF242033))),
-                            RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
-                        ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(title.emoji, fontSize = 42.sp)
-                    }
-                    Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(title.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(title.subtitle, color = Color(0xFFAAA4B9), fontSize = 10.sp)
-                    }
-                }
-            }
+            TitleCard(title, onOpenItem, Modifier.width(130.dp))
+        }
+    }
+}
+
+private fun LazyListScope.titleGrid(titles: List<MediaItem>, onOpenItem: (String) -> Unit) {
+    items(titles.chunked(2), key = { row -> row.first().id }) { row ->
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            row.forEach { TitleCard(it, onOpenItem, Modifier.weight(1f)) }
+            if (row.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun TitleCard(title: MediaItem, onOpenItem: (String) -> Unit, modifier: Modifier = Modifier) {
+    Card(
+        onClick = { onOpenItem(title.id) },
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+    ) {
+        Box(Modifier.fillMaxWidth().height(160.dp)) {
+            PosterArt(title.id, Modifier.matchParentSize())
+            Text(
+                title.title,
+                modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

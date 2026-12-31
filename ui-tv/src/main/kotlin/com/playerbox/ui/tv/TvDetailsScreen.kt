@@ -2,7 +2,6 @@ package com.playerbox.ui.tv
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,12 +13,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.playerbox.core.design.PbColors
+import com.playerbox.core.design.PosterArt
 import com.playerbox.core.model.MediaItem
 
 @Composable
@@ -35,18 +35,10 @@ fun TvDetailsScreen(item: MediaItem?, onBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (item != null) {
-            Box(
-                modifier = Modifier
-                    .width(260.dp)
-                    .height(320.dp)
-                    .background(
-                        Brush.linearGradient(listOf(PbColors.PurpleDark, PbColors.Surface)),
-                        RoundedCornerShape(24.dp),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(item.emoji, fontSize = 96.sp)
-            }
+            PosterArt(
+                item.id,
+                Modifier.width(260.dp).height(320.dp).clip(RoundedCornerShape(24.dp)),
+            )
         }
         Column(
             modifier = Modifier.weight(1f),
