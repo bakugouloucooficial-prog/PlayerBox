@@ -28,4 +28,6 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.compose.material3)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui)
 }
