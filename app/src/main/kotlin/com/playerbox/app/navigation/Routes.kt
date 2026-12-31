@@ -9,3 +9,6 @@ data object HomeRoute : NavKey
 
 @Serializable
 data class DetailsRoute(val itemId: String) : NavKey
+
+@Serializable
+data object ProfileRoute : NavKey

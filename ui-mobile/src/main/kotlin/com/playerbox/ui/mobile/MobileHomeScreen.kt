@@ -52,7 +52,7 @@ fun MobileHomeScreen(
     state: CatalogUiState,
     onOpenItem: (String) -> Unit,
     onRetry: () -> Unit,
-    onSignOut: () -> Unit,
+    account: @Composable () -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = listOf("Início", "Filmes", "Séries", "TV ao vivo")
@@ -87,7 +87,7 @@ fun MobileHomeScreen(
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
             if (selectedTab != 0 || state !is CatalogUiState.Content) {
-                item { Header(tabs[selectedTab], onSignOut) }
+                item { Header(tabs[selectedTab], account) }
             }
 
             when (state) {
@@ -109,9 +109,9 @@ fun MobileHomeScreen(
                         item {
                             val featured = state.movies.firstOrNull() ?: state.series.firstOrNull()
                             if (featured != null) {
-                                Hero(featured, onClick = { onOpenItem(featured.id) }, onSignOut = onSignOut)
+                                Hero(featured, onClick = { onOpenItem(featured.id) }, account = account)
                             } else {
-                                Header(tabs[0], onSignOut)
+                                Header(tabs[0], account)
                             }
                         }
                         item { Section("Destaques de hoje") { TitleRow(state.movies, onOpenItem) } }
@@ -143,7 +143,7 @@ fun MobileHomeScreen(
 }
 
 @Composable
-private fun Header(title: String, onSignOut: () -> Unit) {
+private fun Header(title: String, account: @Composable () -> Unit) {
     Column(
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -154,14 +154,14 @@ private fun Header(title: String, onSignOut: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PlayerBoxLogo(markSize = 36.dp, textStyle = MaterialTheme.typography.titleLarge)
-            SignOutButton(onSignOut)
+            account()
         }
         Text(title, style = MaterialTheme.typography.headlineLarge, color = Color.White)
     }
 }
 
 @Composable
-private fun Hero(item: MediaItem, onClick: () -> Unit, onSignOut: () -> Unit) {
+private fun Hero(item: MediaItem, onClick: () -> Unit, account: @Composable () -> Unit) {
     Box(Modifier.fillMaxWidth().height(460.dp)) {
         PosterArt(item.id, Modifier.matchParentSize())
         Box(
@@ -170,12 +170,12 @@ private fun Hero(item: MediaItem, onClick: () -> Unit, onSignOut: () -> Unit) {
             ),
         )
         Row(
-            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 12.dp),
+            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PlayerBoxLogo(markSize = 36.dp, textStyle = MaterialTheme.typography.titleLarge)
-            SignOutButton(onSignOut)
+            account()
         }
         Column(
             modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp),
@@ -188,13 +188,6 @@ private fun Hero(item: MediaItem, onClick: () -> Unit, onSignOut: () -> Unit) {
                 Text("Mais informações", fontWeight = FontWeight.Bold)
             }
         }
-    }
-}
-
-@Composable
-private fun SignOutButton(onSignOut: () -> Unit) {
-    TextButton(onClick = onSignOut) {
-        Text("Sair", color = Color.White, fontWeight = FontWeight.Bold)
     }
 }
 
