@@ -10,4 +10,6 @@ data class MediaItem(
     val subtitle: String,
     val description: String,
     val emoji: String,
+    /** URL HTTPS opcional do vídeo ou stream. */
+    val streamUrl: String? = null,
 )
