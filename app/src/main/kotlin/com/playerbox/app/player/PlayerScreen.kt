@@ -1,5 +1,13 @@
 package com.playerbox.app.player
 
+import android.app.Activity
+import android.content.pm.ActivityInfo
+import android.os.Build
+import android.view.View
+import android.view.Window
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +61,7 @@ fun PlayerScreen(url: String) {
         }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { exo.pause() }
+    FullscreenLandscape()
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
@@ -72,6 +81,45 @@ fun PlayerScreen(url: String) {
                 modifier = Modifier.align(Alignment.Center).padding(32.dp),
                 style = TextStyle(color = Color.White, fontSize = 18.sp),
             )
+        }
+    }
+}
+
+/** Enquanto o player está aberto: tela deitada e sem as barras do sistema. */
+@Composable
+private fun FullscreenLandscape() {
+    val activity: Activity = LocalActivity.current ?: return
+    DisposableEffect(activity) {
+        val previousOrientation = activity.requestedOrientation
+        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        activity.window.setSystemBarsVisible(false)
+        onDispose {
+            activity.requestedOrientation = previousOrientation
+            activity.window.setSystemBarsVisible(true)
+        }
+    }
+}
+
+@Suppress("DEPRECATION") // systemUiVisibility é o caminho no Android 10 ou anterior.
+private fun Window.setSystemBarsVisible(visible: Boolean) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val controller = insetsController ?: return
+        if (visible) {
+            controller.show(WindowInsets.Type.systemBars())
+        } else {
+            controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsets.Type.systemBars())
+        }
+    } else {
+        decorView.systemUiVisibility = if (visible) {
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        } else {
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         }
     }
 }
