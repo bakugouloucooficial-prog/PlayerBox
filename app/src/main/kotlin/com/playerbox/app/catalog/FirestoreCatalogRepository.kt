@@ -45,6 +45,7 @@ class FirestoreCatalogRepository(
             "subtitle" to item.subtitle,
             "description" to item.description,
             "videoUrl" to item.videoUrl,
+            "cover" to item.cover,
         )
         document.set(data).await()
     }
@@ -64,6 +65,7 @@ class FirestoreCatalogRepository(
             description = getString("description").orEmpty(),
             emoji = "🎬",
             videoUrl = getString("videoUrl").orEmpty(),
+            cover = getString("cover").orEmpty(),
         )
     }
 

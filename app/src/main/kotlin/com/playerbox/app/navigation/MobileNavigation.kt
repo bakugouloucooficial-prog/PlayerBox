@@ -21,6 +21,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.playerbox.app.profile.ProfilePhotoStore
+import com.playerbox.app.profile.encodeCover
 import com.playerbox.app.admin.isAdmin
 import com.playerbox.app.catalog.FirestoreCatalogRepository
 import com.playerbox.presentation.AdminViewModel
@@ -45,15 +46,28 @@ fun MobileNavigation(email: String, onSignOut: () -> Unit) {
     val scope = rememberCoroutineScope()
     var photo by remember(email) { mutableStateOf<ImageBitmap?>(null) }
     var photoMessage by remember(email) { mutableStateOf<String?>(null) }
-    LaunchedEffect(email) { photo = photoStore.load(email) }
+    LaunchedEffect(email) {
+        photo = photoStore.loadLocal(email)
+        photo = photoStore.sync(email)
+    }
+    var pickedCover by remember { mutableStateOf<String?>(null) }
+    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            scope.launch { pickedCover = encodeCover(context.applicationContext, uri) }
+        }
+    }
 
     // Seletor de fotos do Android: não pede permissão de acesso à galeria.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             scope.launch {
                 val saved = photoStore.save(email, uri)
-                if (saved != null) photo = saved
-                photoMessage = if (saved == null) "Não foi possível usar essa imagem." else null
+                if (saved != null) photo = saved.image
+                photoMessage = when {
+                    saved == null -> "Não foi possível usar essa imagem."
+                    !saved.synced -> "Foto salva só neste aparelho. Confira a internet e as regras do Firestore."
+                    else -> null
+                }
             }
         }
     }
@@ -92,9 +106,9 @@ fun MobileNavigation(email: String, onSignOut: () -> Unit) {
                     },
                     onRemovePhoto = {
                         scope.launch {
-                            photoStore.delete(email)
+                            val synced = photoStore.delete(email)
                             photo = null
-                            photoMessage = null
+                            photoMessage = if (synced) null else "Removida só deste aparelho."
                         }
                     },
                     onSignOut = onSignOut,
@@ -118,16 +132,24 @@ fun MobileNavigation(email: String, onSignOut: () -> Unit) {
                     MobileAdminScreen(
                         state = adminState,
                         onSave = admin::save,
+                        pickedCover = pickedCover,
+                        onPickCover = {
+                            coverPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        onCoverUsed = { pickedCover = null },
                         onDelete = admin::delete,
                         onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
                     )
                 }
             }
-            entry<PlayerRoute> { route -> PlayerScreen(route.url) }
+            entry<PlayerRoute> { route -> PlayerScreen(route.url, route.title) }
             entry<DetailsRoute> { route ->
+                val item = (state as? CatalogUiState.Content)?.find(route.itemId)
                 MobileDetailsScreen(
-                    onPlay = { url -> if (backStack.lastOrNull() == route) backStack.add(PlayerRoute(url)) },
-                    item = (state as? CatalogUiState.Content)?.find(route.itemId),
+                    onPlay = { url ->
+                        if (backStack.lastOrNull() == route) backStack.add(PlayerRoute(url, item?.title.orEmpty()))
+                    },
+                    item = item,
                     onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
                 )
             }

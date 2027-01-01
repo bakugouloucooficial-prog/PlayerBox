@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -15,6 +16,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
@@ -40,9 +42,15 @@ fun MobileDetailsScreen(item: MediaItem?, onPlay: (String) -> Unit, onBack: () -
             if (item == null) {
                 Text("Título não disponível.", color = PbColors.OnDark)
             } else {
+                val shape = RoundedCornerShape(24.dp)
                 PosterArt(
                     item.id,
-                    Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(24.dp)),
+                    if (item.cover.isEmpty()) {
+                        Modifier.fillMaxWidth().height(220.dp).clip(shape)
+                    } else {
+                        Modifier.align(Alignment.CenterHorizontally).width(220.dp).height(330.dp).clip(shape)
+                    },
+                    item.cover,
                 )
                 Text(item.title, style = MaterialTheme.typography.headlineLarge, color = PbColors.OnDark)
                 Text(item.subtitle, color = PbColors.PurpleLight)

@@ -163,7 +163,7 @@ private fun Header(title: String, account: @Composable () -> Unit) {
 @Composable
 private fun Hero(item: MediaItem, onClick: () -> Unit, account: @Composable () -> Unit) {
     Box(Modifier.fillMaxWidth().height(460.dp)) {
-        PosterArt(item.id, Modifier.matchParentSize())
+        PosterArt(item.id, Modifier.matchParentSize(), item.cover)
         Box(
             Modifier.matchParentSize().background(
                 Brush.verticalGradient(0.35f to Color.Transparent, 1f to PbColors.Background),
@@ -243,7 +243,12 @@ private fun TitleCard(title: MediaItem, onOpenItem: (String) -> Unit, modifier: 
         shape = RoundedCornerShape(14.dp),
     ) {
         Box(Modifier.fillMaxWidth().height(160.dp)) {
-            PosterArt(title.id, Modifier.matchParentSize())
+            PosterArt(title.id, Modifier.matchParentSize(), title.cover)
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xCC000000)),
+                ),
+            )
             Text(
                 title.title,
                 modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),

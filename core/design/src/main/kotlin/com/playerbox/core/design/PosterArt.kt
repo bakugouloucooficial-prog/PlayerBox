@@ -1,19 +1,46 @@
 package com.playerbox.core.design
 
+import android.graphics.BitmapFactory
+import android.util.Base64
+import android.util.LruCache
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import kotlin.random.Random
 
-/** Arte original desenhada pelo app; a cor varia conforme o identificador do título. */
+private val covers = LruCache<String, ImageBitmap>(40)
+
+private fun decodeCover(cover: String): ImageBitmap? {
+    covers.get(cover)?.let { return it }
+    val bytes = try {
+        Base64.decode(cover, Base64.DEFAULT)
+    } catch (e: IllegalArgumentException) {
+        return null
+    }
+    val image = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() ?: return null
+    covers.put(cover, image)
+    return image
+}
+
+/** Mostra a capa do título; sem capa, uma arte desenhada pelo app. */
 @Composable
-fun PosterArt(seed: String, modifier: Modifier = Modifier) {
+fun PosterArt(seed: String, modifier: Modifier = Modifier, cover: String = "") {
+    val image = remember(cover) { if (cover.isEmpty()) null else decodeCover(cover) }
+    if (image != null) {
+        Image(image, contentDescription = null, modifier = modifier, contentScale = ContentScale.Crop)
+        return
+    }
     Canvas(modifier.clipToBounds()) {
         val hash = seed.hashCode()
         val hue = (hash * 67 + 266).mod(360).toFloat()

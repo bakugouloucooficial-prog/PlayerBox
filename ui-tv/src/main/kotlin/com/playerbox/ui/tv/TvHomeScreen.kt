@@ -1,5 +1,6 @@
 package com.playerbox.ui.tv
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,12 +13,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -28,9 +32,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,6 +59,8 @@ fun TvHomeScreen(
     onOpenItem: (String) -> Unit,
     onRetry: () -> Unit,
     onSignOut: () -> Unit,
+    email: String,
+    photo: ImageBitmap?,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var lastFocused by rememberSaveable { mutableStateOf("menu:0") }
@@ -86,6 +95,7 @@ fun TvHomeScreen(
                 )
             }
             Spacer(Modifier.weight(1f))
+            TvAvatar(photo, email)
             TvButton("Sair", onSignOut)
         }
 
@@ -202,6 +212,18 @@ private fun TvHero(item: MediaItem, onClick: () -> Unit, buttonModifier: Modifie
                 Brush.verticalGradient(0.6f to Color.Transparent, 1f to PbColors.Background),
             ),
         )
+        if (item.cover.isNotEmpty()) {
+            PosterArt(
+                item.id,
+                Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 64.dp)
+                    .width(160.dp)
+                    .height(240.dp)
+                    .clip(RoundedCornerShape(16.dp)),
+                item.cover,
+            )
+        }
         Column(
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 48.dp).width(420.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -210,6 +232,21 @@ private fun TvHero(item: MediaItem, onClick: () -> Unit, buttonModifier: Modifie
             Text(item.title.uppercase(), color = PbColors.OnDark, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(item.description, color = PbColors.OnDark, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             TvButton("Mais informações", onClick, modifier = buttonModifier, selected = true)
+        }
+    }
+}
+
+/** Foto da conta; sem foto, a primeira letra do e-mail. */
+@Composable
+private fun TvAvatar(photo: ImageBitmap?, email: String) {
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).background(PbColors.PurpleDark),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (photo != null) {
+            Image(photo, contentDescription = "Foto do perfil", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            Text(email.take(1).uppercase(), color = PbColors.OnDark, fontSize = 16.sp)
         }
     }
 }

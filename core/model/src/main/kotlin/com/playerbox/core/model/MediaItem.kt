@@ -12,4 +12,6 @@ data class MediaItem(
     val emoji: String,
     /** Link direto (https) do vídeo; vazio quando não há vídeo. */
     val videoUrl: String = "",
+    /** Capa em JPEG codificado em Base64; vazio usa a arte desenhada pelo app. */
+    val cover: String = "",
 )

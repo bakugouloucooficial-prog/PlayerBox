@@ -17,4 +17,4 @@ data object ProfileRoute : NavKey
 data object AdminRoute : NavKey
 
 @Serializable
-data class PlayerRoute(val url: String) : NavKey
+data class PlayerRoute(val url: String, val title: String = "") : NavKey

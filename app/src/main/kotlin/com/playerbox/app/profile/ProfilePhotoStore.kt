@@ -3,21 +3,27 @@ package com.playerbox.app.profile
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.ImageDecoder
-import android.graphics.Matrix
-import android.media.ExifInterface
 import android.net.Uri
-import android.os.Build
+import android.util.Base64
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.google.android.gms.tasks.Task
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import java.io.File
 import java.io.IOException
+import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
-private const val MAX_SIDE = 512
+private const val SIDE = 320
+private const val TIMEOUT_MS = 10_000L
 
-/** Guarda a foto de perfil só neste aparelho, uma por conta. */
+data class SavedPhoto(val image: ImageBitmap, val synced: Boolean)
+
+/** Foto de perfil guardada na conta (Firestore), com uma cópia no aparelho. */
 class ProfilePhotoStore(private val context: Context) {
 
     private fun file(email: String): File {
@@ -25,67 +31,70 @@ class ProfilePhotoStore(private val context: Context) {
         return File(context.filesDir, "profile_$name.jpg")
     }
 
-    suspend fun load(email: String): ImageBitmap? = withContext(Dispatchers.IO) {
+    private fun document() = FirebaseAuth.getInstance().currentUser?.uid
+        ?.let { FirebaseFirestore.getInstance().collection("users").document(it) }
+
+    /** Cópia do aparelho; responde na hora, mesmo sem internet. */
+    suspend fun loadLocal(email: String): ImageBitmap? = withContext(Dispatchers.IO) {
         val target = file(email)
         if (target.exists()) BitmapFactory.decodeFile(target.path)?.asImageBitmap() else null
     }
 
-    /** Retorna null se a imagem escolhida não puder ser lida ou gravada. */
-    suspend fun save(email: String, uri: Uri): ImageBitmap? = withContext(Dispatchers.IO) {
-        try {
-            val bitmap = decode(uri) ?: return@withContext null
-            val side = minOf(bitmap.width, bitmap.height)
-            val square = Bitmap.createBitmap(
-                bitmap,
-                (bitmap.width - side) / 2,
-                (bitmap.height - side) / 2,
-                side,
-                side,
-            )
-            val scaled = Bitmap.createScaledBitmap(square, MAX_SIDE, MAX_SIDE, true)
-            file(email).outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-            scaled.asImageBitmap()
-        } catch (e: IOException) {
-            null
-        } catch (e: SecurityException) {
-            null
-        }
-    }
-
-    suspend fun delete(email: String) {
-        withContext(Dispatchers.IO) { file(email).delete() }
-    }
-
-    private fun decode(uri: Uri): Bitmap? {
-        // ImageDecoder já respeita a rotação da foto.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val source = ImageDecoder.createSource(context.contentResolver, uri)
-            return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                val largest = maxOf(info.size.width, info.size.height)
-                decoder.setTargetSampleSize(maxOf(1, largest / (MAX_SIDE * 2)))
+    /** Busca a foto da conta. Sem resposta, mantém a cópia do aparelho. */
+    suspend fun sync(email: String): ImageBitmap? {
+        val reference = document() ?: return loadLocal(email)
+        val result = reference.get().finished()
+        if (result == null || !result.isSuccessful) return loadLocal(email)
+        val stored = result.result.getString("photo")
+        return withContext(Dispatchers.IO) {
+            val target = file(email)
+            when {
+                // Conta ainda sem registro: envia a foto que já estava no aparelho.
+                stored == null -> if (target.exists()) {
+                    val bytes = target.readBytes()
+                    reference.set(mapOf("photo" to Base64.encodeToString(bytes, Base64.NO_WRAP)))
+                }
+                stored.isEmpty() -> target.delete()
+                else -> try {
+                    target.writeBytes(Base64.decode(stored, Base64.DEFAULT))
+                } catch (e: IllegalArgumentException) {
+                    // Registro inválido: continua com a cópia do aparelho.
+                } catch (e: IOException) {
+                    // Sem espaço no aparelho: continua com a cópia anterior.
+                }
             }
+            loadLocal(email)
         }
+    }
 
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        val options = BitmapFactory.Options().apply {
-            inSampleSize = maxOf(1, maxOf(bounds.outWidth, bounds.outHeight) / (MAX_SIDE * 2))
-        }
-        val bitmap = context.contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, options)
+    /** Retorna null se a imagem escolhida não puder ser lida ou gravada. */
+    suspend fun save(email: String, uri: Uri): SavedPhoto? {
+        val bitmap = withContext(Dispatchers.IO) {
+            val cropped = loadCropped(context, uri, SIDE, SIDE) ?: return@withContext null
+            try {
+                file(email).outputStream().use { cropped.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+                cropped
+            } catch (e: IOException) {
+                null
+            }
         } ?: return null
+        return SavedPhoto(bitmap.asImageBitmap(), upload(bitmap.toJpegBase64(85)))
+    }
 
-        val orientation = context.contentResolver.openInputStream(uri)?.use {
-            ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+    /** Retorna false se a conta não pôde ser atualizada. */
+    suspend fun delete(email: String): Boolean {
+        withContext(Dispatchers.IO) { file(email).delete() }
+        return upload("")
+    }
+
+    private suspend fun upload(photo: String): Boolean {
+        val reference = document() ?: return false
+        return reference.set(mapOf("photo" to photo)).finished()?.isSuccessful == true
+    }
+
+    private suspend fun <T> Task<T>.finished(): Task<T>? = withTimeoutOrNull(TIMEOUT_MS) {
+        suspendCancellableCoroutine<Task<T>> { continuation ->
+            addOnCompleteListener { continuation.resume(it) }
         }
-        val degrees = when (orientation) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-            else -> return bitmap
-        }
-        val matrix = Matrix().apply { postRotate(degrees) }
-        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     }
 }

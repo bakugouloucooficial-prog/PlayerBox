@@ -1,6 +1,7 @@
 package com.playerbox.ui.tv
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -10,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -28,7 +30,7 @@ private val CardShape = RoundedCornerShape(12.dp)
 internal fun TvMediaCard(item: MediaItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
-        modifier = modifier.width(168.dp),
+        modifier = modifier.width(140.dp),
         shape = ClickableSurfaceDefaults.shape(shape = CardShape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = PbColors.Surface,
@@ -41,8 +43,13 @@ internal fun TvMediaCard(item: MediaItem, onClick: () -> Unit, modifier: Modifie
             focusedBorder = Border(BorderStroke(3.dp, PbColors.PurpleLight), shape = CardShape),
         ),
     ) {
-        Box(Modifier.fillMaxWidth().height(112.dp)) {
-            PosterArt(item.id, Modifier.matchParentSize())
+        Box(Modifier.fillMaxWidth().height(200.dp)) {
+            PosterArt(item.id, Modifier.matchParentSize(), item.cover)
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xCC000000)),
+                ),
+            )
             Text(
                 item.title,
                 modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),

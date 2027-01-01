@@ -37,7 +37,8 @@ fun TvDetailsScreen(item: MediaItem?, onPlay: (String) -> Unit, onBack: () -> Un
         if (item != null) {
             PosterArt(
                 item.id,
-                Modifier.width(260.dp).height(320.dp).clip(RoundedCornerShape(24.dp)),
+                Modifier.width(240.dp).height(360.dp).clip(RoundedCornerShape(24.dp)),
+                item.cover,
             )
         }
         Column(

@@ -16,7 +16,7 @@ fun AuthGate(isTv: Boolean) {
     val state by auth.state.collectAsStateWithLifecycle()
 
     when {
-        state.isSignedIn && isTv -> TvNavigation(onSignOut = auth::signOut)
+        state.isSignedIn && isTv -> TvNavigation(email = state.email.orEmpty(), onSignOut = auth::signOut)
         state.isSignedIn -> MobileNavigation(email = state.email.orEmpty(), onSignOut = auth::signOut)
         isTv -> TvLoginScreen(state, auth::signIn, auth::signUp, auth::resetPassword, auth::clearMessage)
         else -> MobileLoginScreen(state, auth::signIn, auth::signUp, auth::resetPassword, auth::clearMessage)

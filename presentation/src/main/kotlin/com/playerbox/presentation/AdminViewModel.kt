@@ -33,6 +33,7 @@ class AdminViewModel(private val admin: CatalogAdmin) : ViewModel() {
         subtitle: String,
         description: String,
         videoUrl: String,
+        cover: String,
     ) {
         val url = videoUrl.trim()
         val problem = when {
@@ -46,7 +47,7 @@ class AdminViewModel(private val admin: CatalogAdmin) : ViewModel() {
         }
         execute(changed = true, success = "Salvo.") {
             admin.save(
-                MediaItem(id, type, title.trim(), subtitle.trim(), description.trim(), "🎬", url),
+                MediaItem(id, type, title.trim(), subtitle.trim(), description.trim(), "🎬", url, cover),
             )
         }
     }
