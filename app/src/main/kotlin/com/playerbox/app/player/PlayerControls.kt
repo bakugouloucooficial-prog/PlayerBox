@@ -46,6 +46,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -53,6 +54,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,6 +72,7 @@ internal data class ControlsState(
     val duration: Long,
     val buffered: Long,
     val speed: Float,
+    val videoHeight: Int,
     val fill: Boolean,
     val isTv: Boolean,
     val hasQualities: Boolean,
@@ -114,8 +118,9 @@ internal fun BoxScope.PlayerControls(
     if (!state.visible) return
 
     if (state.locked) {
-        TextControl(
+        IconControl(
             "Destravar",
+            icon = { lockIcon(open = false) },
             onClick = { onLock(false) },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp),
         )
@@ -140,7 +145,11 @@ internal fun BoxScope.PlayerControls(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        TextControl(if (state.fill) "Ajustar à tela" else "Preencher tela", onClick = onToggleFill)
+        IconControl(
+            if (state.fill) "Ajustar" else "Preencher",
+            icon = { fillIcon() },
+            onClick = onToggleFill,
+        )
     }
 
     // Centro
@@ -177,8 +186,8 @@ internal fun BoxScope.PlayerControls(
 
     // Brilho e volume, só no celular (na TV o controle remoto cuida do volume).
     if (!state.isTv) {
-        LevelBar("Brilho", state.brightness, onBrightness, Modifier.align(Alignment.CenterStart).padding(start = 32.dp))
-        LevelBar("Volume", state.volume, onVolume, Modifier.align(Alignment.CenterEnd).padding(end = 32.dp))
+        LevelBar("Brilho", { sunIcon() }, state.brightness, onBrightness, Modifier.align(Alignment.CenterStart).padding(start = 32.dp))
+        LevelBar("Volume", { speakerIcon(muted = state.volume <= 0f) }, state.volume, onVolume, Modifier.align(Alignment.CenterEnd).padding(end = 32.dp))
     }
 
     // Barra de baixo
@@ -195,12 +204,19 @@ internal fun BoxScope.PlayerControls(
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             val speed = if (state.speed == 1f) "" else " " + state.speed.toString().replace('.', ',') + "x"
-            TextControl("Velocidade$speed", onClick = onSpeed)
-            if (state.hasQualities) TextControl("Qualidade", onClick = onQuality)
-            if (!state.isTv) TextControl("Travar", onClick = { onLock(true) })
-            if (state.hasAudioOrText) TextControl("Áudio e legendas", onClick = onAudio)
+            IconControl("Velocidade$speed", icon = { speedIcon() }, onClick = onSpeed)
+            IconControl(qualityLabel(state.videoHeight), icon = { qualityIcon() }, onClick = onQuality)
+            if (!state.isTv) IconControl("Travar", icon = { lockIcon(open = true) }, onClick = { onLock(true) })
+            if (state.hasAudioOrText) IconControl("Áudio e legendas", icon = { subtitlesIcon() }, onClick = onAudio)
         }
     }
+}
+
+private fun qualityLabel(height: Int): String = when {
+    height <= 0 -> "Qualidade"
+    height >= 1080 -> "FHD ${height}P"
+    height >= 720 -> "HD ${height}P"
+    else -> "SD ${height}P"
 }
 
 private fun clock(milliseconds: Long): String {
@@ -215,7 +231,7 @@ private fun RoundControl(
     sizeDp: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    draw: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit,
+    draw: DrawScope.() -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
     Canvas(
@@ -247,19 +263,28 @@ private fun SeekControl(forward: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** Botão com ícone e nome; destacado quando o controle remoto está sobre ele. */
 @Composable
-private fun TextControl(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun IconControl(
+    label: String,
+    icon: DrawScope.() -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var focused by remember { mutableStateOf(false) }
-    BasicText(
-        label,
+    Row(
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(8.dp))
             .background(if (focused) PbColors.Purple else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        style = White,
-    )
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(22.dp), onDraw = icon)
+        BasicText(label, style = White, maxLines = 1)
+    }
 }
 
 /** Linha do tempo: toque, arraste ou use esquerda/direita no controle remoto. */
@@ -307,10 +332,10 @@ private fun Timeline(state: ControlsState, onSeekBy: (Long) -> Unit, onSeekTo: (
 
 /** Barra vertical de arrastar, usada para brilho e volume. */
 @Composable
-private fun LevelBar(label: String, value: Float, onChange: (Float) -> Unit, modifier: Modifier) {
+private fun LevelBar(label: String, icon: DrawScope.() -> Unit, value: Float, onChange: (Float) -> Unit, modifier: Modifier) {
     val change by rememberUpdatedState(onChange)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        BasicText(label, style = White.copy(fontSize = 11.sp))
+        Canvas(Modifier.size(26.dp).semantics { contentDescription = label }, onDraw = icon)
         Spacer(Modifier.height(8.dp))
         Canvas(
             Modifier

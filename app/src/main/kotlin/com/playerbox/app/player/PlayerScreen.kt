@@ -85,6 +85,7 @@ fun PlayerScreen(url: String, title: String = "") {
     var duration by remember(url) { mutableLongStateOf(0L) }
     var buffered by remember(url) { mutableLongStateOf(0L) }
     var tracks by remember(url) { mutableStateOf(Tracks.EMPTY) }
+    var videoHeight by remember(url) { mutableIntStateOf(0) }
     var speed by remember(url) { mutableFloatStateOf(1f) }
     var visible by remember { mutableStateOf(true) }
     var locked by remember { mutableStateOf(false) }
@@ -124,6 +125,7 @@ fun PlayerScreen(url: String, title: String = "") {
             position = exo.currentPosition.coerceAtLeast(0L)
             duration = exo.duration.coerceAtLeast(0L) // desconhecida vira zero
             buffered = exo.bufferedPosition.coerceAtLeast(0L)
+            videoHeight = exo.videoSize.height
             delay(300)
         }
     }
@@ -228,6 +230,7 @@ fun PlayerScreen(url: String, title: String = "") {
                 duration = duration,
                 buffered = buffered,
                 speed = speed,
+                videoHeight = videoHeight,
                 fill = fill,
                 isTv = isTv,
                 hasQualities = videoOptions(tracks).size > 1,
