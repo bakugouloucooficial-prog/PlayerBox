@@ -46,6 +46,17 @@ jobs:
           gradle-version: "9.9.4"
           cache-provider: basic
 
+      - name: Preparar a chave de assinatura
+        env:
+          CHAVE: ${{ secrets.PLAYERBOX_KEYSTORE }}
+        run: |
+          if [ -z "$CHAVE" ]; then
+            echo "::error::Crie o segredo PLAYERBOX_KEYSTORE em Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          echo "$CHAVE" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/playerbox.p12"
+          echo "PLAYERBOX_KEYSTORE=$RUNNER_TEMP/playerbox.p12" >> "$GITHUB_ENV"
+
       - name: Compilar APK de teste
         run: gradle :app:assembleDebug --stacktrace
 
