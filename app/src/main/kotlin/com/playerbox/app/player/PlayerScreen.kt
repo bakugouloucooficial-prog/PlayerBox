@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,16 +55,23 @@ import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import com.playerbox.core.model.Episode
 import kotlinx.coroutines.delay
 
 private const val SEEK_STEP_MS = 10_000L
 private const val HIDE_AFTER_MS = 4_000L
 
-private enum class Panel { SPEED, QUALITY, AUDIO }
+private enum class Panel { SPEED, QUALITY, AUDIO, EPISODES }
 
 /** Player de vídeo para celular e TV, com controles próprios. */
 @Composable
-fun PlayerScreen(url: String, title: String = "") {
+fun PlayerScreen(startUrl: String, seriesTitle: String = "", episodes: List<Episode> = emptyList()) {
+    // Episódio atual; em filmes a lista é vazia e o link não muda.
+    var url by rememberSaveable(startUrl) { mutableStateOf(startUrl) }
+    val current = episodes.indexOfFirst { it.videoUrl == url }
+    val next = if (current >= 0) episodes.getOrNull(current + 1) else null
+    val title = episodes.getOrNull(current)?.let { "$seriesTitle  T${it.season} E${it.number}" } ?: seriesTitle
+
     val context = LocalContext.current
     val activity = LocalActivity.current
     val isTv = LocalConfiguration.current.uiMode and Configuration.UI_MODE_TYPE_MASK ==
@@ -203,7 +211,6 @@ fun PlayerScreen(url: String, title: String = "") {
         AndroidView(
             factory = { viewContext ->
                 PlayerView(viewContext).apply {
-                    player = exo
                     useController = false
                     keepScreenOn = true
                     isFocusable = false
@@ -211,6 +218,7 @@ fun PlayerScreen(url: String, title: String = "") {
                 }
             },
             update = { view ->
+                view.player = exo // muda quando troca de episódio
                 view.resizeMode = if (fill) {
                     AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                 } else {
@@ -230,6 +238,8 @@ fun PlayerScreen(url: String, title: String = "") {
                 duration = duration,
                 buffered = buffered,
                 speed = speed,
+                hasEpisodes = episodes.size > 1,
+                hasNext = next != null,
                 videoHeight = videoHeight,
                 fill = fill,
                 isTv = isTv,
@@ -254,6 +264,11 @@ fun PlayerScreen(url: String, title: String = "") {
                 touched()
             },
             onSpeed = { panel = Panel.SPEED },
+            onEpisodes = { panel = Panel.EPISODES },
+            onNext = {
+                next?.let { url = it.videoUrl }
+                touched()
+            },
             onQuality = { panel = Panel.QUALITY },
             onAudio = { panel = Panel.AUDIO },
             onBrightness = { value ->
@@ -278,6 +293,13 @@ fun PlayerScreen(url: String, title: String = "") {
                 }
                 Panel.QUALITY -> qualityChoices(exo, tracks)
                 Panel.AUDIO -> audioAndTextChoices(exo, tracks)
+                Panel.EPISODES -> episodes.map { episode ->
+                    PlayerOption(
+                        "Temporada ${episode.season}",
+                        "E${episode.number}  ${episode.title}",
+                        episode.videoUrl == url,
+                    ) { url = episode.videoUrl }
+                }
             }
             OptionsPanel(options, onClose = { panel = null })
         }

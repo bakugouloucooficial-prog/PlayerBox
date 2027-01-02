@@ -73,6 +73,8 @@ internal data class ControlsState(
     val buffered: Long,
     val speed: Float,
     val videoHeight: Int,
+    val hasEpisodes: Boolean,
+    val hasNext: Boolean,
     val fill: Boolean,
     val isTv: Boolean,
     val hasQualities: Boolean,
@@ -102,6 +104,8 @@ internal fun BoxScope.PlayerControls(
     onToggleFill: () -> Unit,
     onLock: (Boolean) -> Unit,
     onSpeed: () -> Unit,
+    onEpisodes: () -> Unit,
+    onNext: () -> Unit,
     onQuality: () -> Unit,
     onAudio: () -> Unit,
     onBrightness: (Float) -> Unit,
@@ -208,6 +212,8 @@ internal fun BoxScope.PlayerControls(
             IconControl(qualityLabel(state.videoHeight), icon = { qualityIcon() }, onClick = onQuality)
             if (!state.isTv) IconControl("Travar", icon = { lockIcon(open = true) }, onClick = { onLock(true) })
             if (state.hasAudioOrText) IconControl("Áudio e legendas", icon = { subtitlesIcon() }, onClick = onAudio)
+            if (state.hasEpisodes) IconControl("Episódios", icon = { episodesIcon() }, onClick = onEpisodes)
+            if (state.hasNext) IconControl("Próximo", icon = { nextIcon() }, onClick = onNext)
         }
     }
 }
@@ -278,7 +284,7 @@ private fun IconControl(
             .clip(RoundedCornerShape(8.dp))
             .background(if (focused) PbColors.Purple else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 10.dp),
+            .padding(horizontal = 6.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

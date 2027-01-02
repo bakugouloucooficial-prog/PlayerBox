@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -24,7 +26,7 @@ import com.playerbox.core.model.MediaItem
 
 @Composable
 fun TvDetailsScreen(item: MediaItem?, onPlay: (String) -> Unit, onBack: () -> Unit) {
-    val focus = remember { FocusMemory(if (item?.videoUrl.isNullOrEmpty()) "voltar" else "assistir") {} }
+    val focus = remember { FocusMemory(if (item == null || (item.videoUrl.isEmpty() && item.episodes.isEmpty())) "voltar" else "assistir") {} }
 
     Row(
         modifier = Modifier
@@ -42,7 +44,7 @@ fun TvDetailsScreen(item: MediaItem?, onPlay: (String) -> Unit, onBack: () -> Un
             )
         }
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (item == null) {
@@ -51,7 +53,21 @@ fun TvDetailsScreen(item: MediaItem?, onPlay: (String) -> Unit, onBack: () -> Un
                 Text(item.title, style = MaterialTheme.typography.headlineLarge, color = PbColors.OnDark)
                 Text(item.subtitle, color = PbColors.PurpleLight)
                 Text(item.description, style = MaterialTheme.typography.bodyLarge, color = PbColors.OnDark)
-                if (item.videoUrl.isNotEmpty()) {
+                if (item.episodes.isNotEmpty()) {
+                    val first = item.episodes.first()
+                    TvButton(
+                        label = "▶  Assistir T${first.season} E${first.number}",
+                        onClick = { onPlay(first.videoUrl) },
+                        selected = true,
+                        modifier = Modifier.restorableFocus("assistir", focus),
+                    )
+                    item.episodes.forEach { episode ->
+                        TvButton(
+                            label = "T${episode.season} E${episode.number}  ${episode.title}",
+                            onClick = { onPlay(episode.videoUrl) },
+                        )
+                    }
+                } else if (item.videoUrl.isNotEmpty()) {
                     TvButton(
                         label = "▶  Assistir",
                         onClick = { onPlay(item.videoUrl) },

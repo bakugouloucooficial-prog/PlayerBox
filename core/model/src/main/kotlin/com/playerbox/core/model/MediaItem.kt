@@ -14,4 +14,13 @@ data class MediaItem(
     val videoUrl: String = "",
     /** Capa em JPEG codificado em Base64; vazio usa a arte desenhada pelo app. */
     val cover: String = "",
+    /** Só séries: episódios em ordem de temporada e número. */
+    val episodes: List<Episode> = emptyList(),
+)
+
+data class Episode(
+    val season: Int,
+    val number: Int,
+    val title: String,
+    val videoUrl: String,
 )

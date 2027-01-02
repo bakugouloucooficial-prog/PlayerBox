@@ -103,3 +103,20 @@ internal fun DrawScope.speakerIcon(muted: Boolean) {
         drawArc(Color.White, -50f, 100f, false, point(0.40f, 0.26f), area(0.44f, 0.48f), style = outline())
     }
 }
+
+internal fun DrawScope.episodesIcon() {
+    box(0.08f, 0.32f, 0.64f, 0.58f)
+    line(0.28f, 0.14f, 0.90f, 0.14f)
+    line(0.90f, 0.14f, 0.90f, 0.70f)
+}
+
+internal fun DrawScope.nextIcon() {
+    val triangle = Path().apply {
+        moveTo(size.width * 0.16f, size.height * 0.14f)
+        lineTo(size.width * 0.70f, size.height * 0.50f)
+        lineTo(size.width * 0.16f, size.height * 0.86f)
+        close()
+    }
+    drawPath(triangle, Color.White, style = outline())
+    line(0.86f, 0.14f, 0.86f, 0.86f)
+}

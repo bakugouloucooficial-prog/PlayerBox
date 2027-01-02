@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,7 +56,22 @@ fun MobileDetailsScreen(item: MediaItem?, onPlay: (String) -> Unit, onBack: () -
                 Text(item.title, style = MaterialTheme.typography.headlineLarge, color = PbColors.OnDark)
                 Text(item.subtitle, color = PbColors.PurpleLight)
                 Text(item.description, style = MaterialTheme.typography.bodyLarge, color = PbColors.OnDark)
-                if (item.videoUrl.isNotEmpty()) {
+                if (item.episodes.isNotEmpty()) {
+                    val first = item.episodes.first()
+                    Button(onClick = { onPlay(first.videoUrl) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("▶  Assistir T${first.season} E${first.number}")
+                    }
+                    Text("Episódios", style = MaterialTheme.typography.titleLarge, color = PbColors.OnDark)
+                    item.episodes.forEach { episode ->
+                        OutlinedButton(onClick = { onPlay(episode.videoUrl) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                "T${episode.season} E${episode.number}  ${episode.title}",
+                                modifier = Modifier.fillMaxWidth(),
+                                color = PbColors.OnDark,
+                            )
+                        }
+                    }
+                } else if (item.videoUrl.isNotEmpty()) {
                     Button(onClick = { onPlay(item.videoUrl) }, modifier = Modifier.fillMaxWidth()) {
                         Text("▶  Assistir")
                     }

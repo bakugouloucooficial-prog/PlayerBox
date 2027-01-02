@@ -8,6 +8,7 @@ import com.playerbox.core.data.CatalogAdmin
 import com.playerbox.core.data.CatalogException
 import com.playerbox.core.data.CatalogRepository
 import com.playerbox.core.data.DemoCatalogRepository
+import com.playerbox.core.model.Episode
 import com.playerbox.core.model.MediaItem
 import com.playerbox.core.model.MediaType
 import kotlin.coroutines.resume
@@ -46,6 +47,9 @@ class FirestoreCatalogRepository(
             "description" to item.description,
             "videoUrl" to item.videoUrl,
             "cover" to item.cover,
+            "episodes" to item.episodes.map {
+                mapOf("season" to it.season, "number" to it.number, "title" to it.title, "videoUrl" to it.videoUrl)
+            },
         )
         document.set(data).await()
     }
@@ -66,8 +70,20 @@ class FirestoreCatalogRepository(
             emoji = "🎬",
             videoUrl = getString("videoUrl").orEmpty(),
             cover = getString("cover").orEmpty(),
+            episodes = episodes(),
         )
     }
+
+    private fun DocumentSnapshot.episodes(): List<Episode> =
+        (get("episodes") as? List<*>).orEmpty().mapNotNull { entry ->
+            val map = entry as? Map<*, *> ?: return@mapNotNull null
+            Episode(
+                season = (map["season"] as? Number)?.toInt() ?: return@mapNotNull null,
+                number = (map["number"] as? Number)?.toInt() ?: return@mapNotNull null,
+                title = map["title"] as? String ?: "",
+                videoUrl = map["videoUrl"] as? String ?: return@mapNotNull null,
+            )
+        }.sortedWith(compareBy({ it.season }, { it.number }))
 
     /** Sem internet, o Firestore pode nunca responder; por isso há um limite de tempo. */
     private suspend fun <T> Task<T>.await(): T {

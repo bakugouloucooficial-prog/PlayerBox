@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.playerbox.core.data.CatalogAdmin
 import com.playerbox.core.data.CatalogException
+import com.playerbox.core.model.Episode
 import com.playerbox.core.model.MediaItem
 import com.playerbox.core.model.MediaType
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,11 +35,13 @@ class AdminViewModel(private val admin: CatalogAdmin) : ViewModel() {
         description: String,
         videoUrl: String,
         cover: String,
+        episodes: List<Episode>,
     ) {
         val url = videoUrl.trim()
         val problem = when {
             title.isBlank() -> "Digite o nome."
             url.isNotEmpty() && !url.startsWith("https://") -> "O link do vídeo precisa começar com https://"
+            episodes.any { !it.videoUrl.startsWith("https://") } -> "Os links dos episódios precisam começar com https://"
             else -> null
         }
         if (problem != null) {
@@ -47,7 +50,9 @@ class AdminViewModel(private val admin: CatalogAdmin) : ViewModel() {
         }
         execute(changed = true, success = "Salvo.") {
             admin.save(
-                MediaItem(id, type, title.trim(), subtitle.trim(), description.trim(), "🎬", url, cover),
+                MediaItem(id, type, title.trim(), subtitle.trim(), description.trim(), "🎬", url, cover,
+                    if (type == MediaType.SERIES) episodes else emptyList(),
+                ),
             )
         }
     }

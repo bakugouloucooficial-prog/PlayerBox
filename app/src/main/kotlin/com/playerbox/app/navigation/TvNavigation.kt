@@ -52,12 +52,15 @@ fun TvNavigation(email: String, onSignOut: () -> Unit) {
                     photo = photo,
                 )
             }
-            entry<PlayerRoute> { route -> PlayerScreen(route.url, route.title) }
+            entry<PlayerRoute> { route ->
+                val episodes = (state as? CatalogUiState.Content)?.find(route.itemId)?.episodes.orEmpty()
+                PlayerScreen(route.url, route.title, episodes)
+            }
             entry<DetailsRoute> { route ->
                 val item = (state as? CatalogUiState.Content)?.find(route.itemId)
                 TvDetailsScreen(
                     onPlay = { url ->
-                        if (backStack.lastOrNull() == route) backStack.add(PlayerRoute(url, item?.title.orEmpty()))
+                        if (backStack.lastOrNull() == route) backStack.add(PlayerRoute(url, item?.title.orEmpty(), route.itemId))
                     },
                     item = item,
                     onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
