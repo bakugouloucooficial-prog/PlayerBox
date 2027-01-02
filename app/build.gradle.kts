@@ -19,6 +19,18 @@ android {
         versionCode = 2
         versionName = "0.2.0"
     }
+    // Assinatura fixa do APK de teste: o arquivo da chave vem de um segredo do GitHub.
+    signingConfigs {
+        getByName("debug") {
+            val keystore = System.getenv("PLAYERBOX_KEYSTORE")
+            if (!keystore.isNullOrEmpty()) {
+                storeFile = file(keystore)
+                storePassword = "playerbox"
+                keyAlias = "playerbox"
+                keyPassword = "playerbox"
+            }
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
